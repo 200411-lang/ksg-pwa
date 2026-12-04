@@ -14,15 +14,24 @@
 <title>快手</title>
 <style>
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-  /* 背景色与各页图片底部颜色保持一致：
-     截图底部是 App 导航栏的深色 #19181e，KSG 详情页底部是白色列表，
-     这样即使 iOS 主屏模式在底部留出几个像素的空隙，也不会出现色差黑边 */
-  html,body { margin:0; width:100%; height:100%; background:#19181e; overflow:hidden; overscroll-behavior:none; }
-  /* 严格铺满整个视口（含 iOS 安全区），不做任何 dvh / env 高度计算 */
-  .page { position:fixed; inset:0; background:#19181e; }
-  #page-ksg { background:#ffffff; }
-  /* 图片已裁掉底部空白带，比例 1320:2752，fill 拉伸误差 <3%，可忽略 */
-  .page img { width:100%; height:100%; object-fit:fill; display:block; }
+  /* 关键改动：图片改用 html 的画布背景来铺满。
+     iOS 主屏模式下 position:fixed 的元素只能铺到约 94.5% 屏高，
+     底部安全区那块画不到，所以元素方案永远会留一条缝；
+     而画布背景会一直绘制到屏幕最底边，用背景图就能真正铺满。
+     cover + 顶部对齐：图片垂直方向完整显示，左右各裁约 2%，不变形。 */
+  html {
+    width:100%; height:100%;
+    background-color:#19181e;
+    background-image:url(main.jpg);
+    background-repeat:no-repeat;
+    background-position:center top;
+    background-size:cover;
+    overflow:hidden; overscroll-behavior:none;
+  }
+  body { width:100%; height:100%; margin:0; background:transparent; overflow:hidden; overscroll-behavior:none; }
+  .page { position:fixed; inset:0; background:transparent; }
+  /* 图片元素保留用于预加载/缓存命中，实际显示由 html 背景承担 */
+  .page img { width:100%; height:100%; object-fit:cover; display:block; opacity:0; }
   .page.hidden { display:none; }
 </style>
 </head>
@@ -31,7 +40,7 @@
 <div id="page-main" class="page"><img id="img-main" src="main.jpg" draggable="false" alt=""></div>
 <div id="page-fans" class="page hidden"><img id="img-fans" src="fans.jpg" draggable="false" alt=""></div>
 <div id="page-ksg"  class="page hidden"><img id="img-ksg"  src="ksg.jpg"  draggable="false" alt=""></div>
-<div id="ver">v6</div>
+<div id="ver">v7</div>
 <style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
@@ -58,6 +67,15 @@ function getCurrent() {
 function show(id) {
   ['page-main','page-fans','page-ksg'].forEach(x => document.getElementById(x).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
+  // 画布背景同步成当前页图片，保证底部一直铺到屏幕边缘
+  const key = id.replace('page-','');
+  const el = document.getElementById('img-' + key);
+  if (el) document.documentElement.style.backgroundImage = 'url(' + el.getAttribute('src') + ')';
+}
+
+/* 画布实际高度：iOS 主屏模式下 innerHeight 会少算底部安全区，优先用 visualViewport */
+function canvasHeight() {
+  return (window.visualViewport && window.visualViewport.height) || window.innerHeight;
 }
 
 function handleTapAt(cx, cy) {
@@ -66,28 +84,25 @@ function handleTapAt(cx, cy) {
   const img = document.getElementById('img-' + key);
   if (!img) return;
 
-  const rect = img.getBoundingClientRect();
   const natW = img.naturalWidth, natH = img.naturalHeight;
   if (!natW || !natH) return;
   const ratio = natW / natH;
-  const screenW = rect.width, screenH = rect.height;
-  const screenRatio = screenW / screenH;
 
-  let drawW, drawH, offsetX, offsetY;
-  // cover 模式：图片铺满，短边对齐；垂直方向顶部对齐（object-position:center top），
-  // 让截图底部多余的黑色导航栏被裁掉，而不是居中显示
-  if (screenRatio > ratio) {
-    // 屏幕更宽 → 高度撑满，宽度超出裁剪
-    drawH = screenH; drawW = screenH * ratio;
-    offsetX = (screenW - drawW) / 2; offsetY = 0;
+  // 与 background-size:cover + center top 完全一致的映射
+  const W = window.innerWidth;
+  const H = canvasHeight();
+
+  let drawW, drawH, offsetX;
+  if (W / H > ratio) {
+    // 画布更宽：宽度撑满，高度超出，顶部对齐 → 底部被裁
+    drawW = W; drawH = W / ratio; offsetX = 0;
   } else {
-    // 屏幕更高 → 宽度撑满，高度超出裁剪（多余部分在底部被裁掉）
-    drawW = screenW; drawH = screenW / ratio;
-    offsetX = 0; offsetY = 0;
+    // 画布更高：高度撑满，宽度超出，居中 → 左右均分裁切
+    drawH = H; drawW = H * ratio; offsetX = (W - drawW) / 2;
   }
 
-  const localX = cx - rect.left - offsetX;
-  const localY = cy - rect.top  - offsetY;
+  const localX = cx - offsetX;
+  const localY = cy;
   if (localX < 0 || localY < 0 || localX > drawW || localY > drawH) return;
   const pctX = (localX / drawW) * 100;
   const pctY = (localY / drawH) * 100;
