@@ -14,10 +14,12 @@
 <title>快手</title>
 <style>
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; width:100%; height:100%; background:#000; overflow:hidden; overscroll-behavior:none; }
-  /* 严格铺满整个视口（含 iOS 安全区），不做任何 dvh / env 高度计算 */
-  .page { position:fixed; inset:0; background:#000; }
-  .page img { width:100%; height:100%; object-fit:cover; object-position:center top; display:block; }
+  html,body { margin:0; width:100%; height:100%; background:#1a1a1a; overflow:hidden; overscroll-behavior:none; }
+  /* 严格铺满整个视口（含 iOS 安全区），不做任何 dvh / env 高度计算
+     图片用 fill 拉伸到 100%x100%：图片与屏幕同为 1320:2868，比例一致，拉伸不产生变形，
+     但能保证任何机型下都不会在底部留出背景色空隙 */
+  .page { position:fixed; inset:0; background:#1a1a1a; }
+  .page img { width:100%; height:100%; object-fit:fill; display:block; }
   .page.hidden { display:none; }
 </style>
 </head>
@@ -26,6 +28,8 @@
 <div id="page-main" class="page"><img id="img-main" src="main.jpg" draggable="false" alt=""></div>
 <div id="page-fans" class="page hidden"><img id="img-fans" src="fans.jpg" draggable="false" alt=""></div>
 <div id="page-ksg"  class="page hidden"><img id="img-ksg"  src="ksg.jpg"  draggable="false" alt=""></div>
+<div id="ver">v5</div>
+<style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
 const PAGE_STACK = ['page-main'];
@@ -145,12 +149,24 @@ document.addEventListener('click', e => {
   handleTapAt(e.clientX, e.clientY);
 });
 
-/* 注册 Service Worker */
+/* 注册 Service Worker，并在新版本接管时自动重载一次，避免一直跑旧缓存 */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+    navigator.serviceWorker.register('service-worker.js').then(reg => {
+      reg.update();
+      setInterval(() => reg.update(), 60 * 60 * 1000);
+    }).catch(()=>{});
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return;
+    reloaded = true;
+    location.reload();
   });
 }
+
+/* 版本角标 3 秒后淡出，用于确认当前跑的是哪一版 */
+setTimeout(() => { const v = document.getElementById('ver'); if (v) v.classList.add('off'); }, 3000);
 </script>
 </body>
 </html>
