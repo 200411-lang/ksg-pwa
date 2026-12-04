@@ -14,11 +14,14 @@
 <title>快手</title>
 <style>
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; width:100%; height:100%; background:#1a1a1a; overflow:hidden; overscroll-behavior:none; }
-  /* 严格铺满整个视口（含 iOS 安全区），不做任何 dvh / env 高度计算
-     图片用 fill 拉伸到 100%x100%：图片与屏幕同为 1320:2868，比例一致，拉伸不产生变形，
-     但能保证任何机型下都不会在底部留出背景色空隙 */
-  .page { position:fixed; inset:0; background:#1a1a1a; }
+  /* 背景色与各页图片底部颜色保持一致：
+     截图底部是 App 导航栏的深色 #19181e，KSG 详情页底部是白色列表，
+     这样即使 iOS 主屏模式在底部留出几个像素的空隙，也不会出现色差黑边 */
+  html,body { margin:0; width:100%; height:100%; background:#19181e; overflow:hidden; overscroll-behavior:none; }
+  /* 严格铺满整个视口（含 iOS 安全区），不做任何 dvh / env 高度计算 */
+  .page { position:fixed; inset:0; background:#19181e; }
+  #page-ksg { background:#ffffff; }
+  /* 图片已裁掉底部空白带，比例 1320:2752，fill 拉伸误差 <3%，可忽略 */
   .page img { width:100%; height:100%; object-fit:fill; display:block; }
   .page.hidden { display:none; }
 </style>
@@ -28,22 +31,22 @@
 <div id="page-main" class="page"><img id="img-main" src="main.jpg" draggable="false" alt=""></div>
 <div id="page-fans" class="page hidden"><img id="img-fans" src="fans.jpg" draggable="false" alt=""></div>
 <div id="page-ksg"  class="page hidden"><img id="img-ksg"  src="ksg.jpg"  draggable="false" alt=""></div>
-<div id="ver">v5</div>
+<div id="ver">v6</div>
 <style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
 const PAGE_STACK = ['page-main'];
 
-/* 热区（图片内部百分比坐标 0-100）*/
+/* 热区（图片内部百分比坐标 0-100，图片已裁到 1320x2752）*/
 const HOTSPOTS = [
   // 主页：点粉丝团图标 → 粉丝团列表
-  { page:'page-main',  x1:52, y1:37, x2:76, y2:47, target:'page-fans' },
+  { page:'page-main',  x1:52, y1:38,   x2:76, y2:49.5, target:'page-fans' },
   // 粉丝团列表：左上角返回 → 主页（放大热区，好点）
-  { page:'page-fans',  x1:0,  y1:0,  x2:30, y2:18, target:'page-main' },
+  { page:'page-fans',  x1:0,  y1:0,    x2:30, y2:18,   target:'page-main' },
   // 粉丝团列表：KSG流浪行 → KSG详情
-  { page:'page-fans',  x1:2,  y1:47, x2:98, y2:55, target:'page-ksg'  },
+  { page:'page-fans',  x1:2,  y1:49.0, x2:98, y2:57.5, target:'page-ksg'  },
   // KSG详情：左上角返回 → 粉丝团列表（放大热区，好点）
-  { page:'page-ksg',   x1:0,  y1:0,  x2:30, y2:18, target:'page-fans' },
+  { page:'page-ksg',   x1:0,  y1:0,    x2:30, y2:18,   target:'page-fans' },
 ];
 
 function getCurrent() {
