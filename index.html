@@ -7,67 +7,65 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="快手">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#FF6B00">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon-precomposed" href="icons/icon-192.png">
 <title>快手</title>
 <style>
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; height:100vh; background:#000; overflow:hidden; overscroll-behavior:none; }
-  body { background-size:cover; background-position:center center; background-repeat:no-repeat; }
-  #p2, #p3 { display:none; }
+  html,body { width:100%; height:100%; background:#000; overflow:hidden; }
+  .page { position:fixed; top:0; left:0; right:0; bottom:0; }
+  .page img { width:100%; height:100%; object-fit:contain; display:block; }
+  .page.hidden { display:none; }
 </style>
 </head>
-<body id="b" style="background-image:url('main.jpg')">
+<body>
 
-<div id="p1" style="position:fixed;inset:0;"></div>
-<div id="p2" style="position:fixed;inset:0;background:url('fans.jpg') center/cover no-repeat;"></div>
-<div id="p3" style="position:fixed;inset:0;background:url('ksg.jpg') center/cover no-repeat;"></div>
+<div id="page-main" class="page"><img id="img-main" src="main.jpg" draggable="false" alt=""></div>
+<div id="page-fans" class="page hidden"><img id="img-fans" src="fans.jpg" draggable="false" alt=""></div>
+<div id="page-ksg"  class="page hidden"><img id="img-ksg"  src="ksg.jpg"  draggable="false" alt=""></div>
 
 <script>
-const PAGE_STACK = ['p1'];
+const PAGE_STACK = ['page-main'];
 const HOTSPOTS = [
-  { page:'p1', x1:52, y1:37, x2:76, y2:47, target:'p2' },
-  { page:'p2', x1:2,  y1:1,  x2:14, y2:8,  target:'p1' },
-  { page:'p2', x1:2,  y1:47, x2:98, y2:55, target:'p3' },
-  { page:'p3', x1:2,  y1:1,  x2:14, y2:8,  target:'p2' },
+  { page:'page-main',  x1:52, y1:37, x2:76, y2:47, target:'page-fans' },
+  { page:'page-fans',  x1:2,  y1:1,  x2:14, y2:8,  target:'page-main' },
+  { page:'page-fans',  x1:2,  y1:47, x2:98, y2:55, target:'page-ksg'  },
+  { page:'page-ksg',   x1:2,  y1:1,  x2:14, y2:8,  target:'page-fans' },
 ];
-const ALL = ['p1','p2','p3'];
+function getCurrent() {
+  const pages = ['page-main','page-fans','page-ksg'];
+  for (const id of pages) if (!document.getElementById(id).classList.contains('hidden')) return id;
+  return 'page-main';
+}
 function show(id) {
-  ALL.forEach(x => {
-    const el = document.getElementById(x);
-    if (x === id) el.style.display = 'block';
-    else el.style.display = 'none';
-  });
+  ['page-main','page-fans','page-ksg'].forEach(x => document.getElementById(x).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
 }
 function handleTap(e) {
-  const current = PAGE_STACK[PAGE_STACK.length - 1];
-  // check what image is showing
-  let pageId = current;
-  const bgMap = { p1:'main.jpg', p2:'fans.jpg', p3:'ksg.jpg' };
-  // create temp img to get dimensions
-  const tmp = new Image();
-  tmp.src = bgMap[current];
-  const natW = tmp.naturalWidth, natH = tmp.naturalHeight;
+  const current = getCurrent();
+  const key = current.replace('page-','');
+  const img = document.getElementById('img-' + key);
+  if (!img) return;
+  const rect = img.getBoundingClientRect();
+  const natW = img.naturalWidth, natH = img.naturalHeight;
   if (!natW || !natH) return;
   const ratio = natW / natH;
-  
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const screenRatio = vw / vh;
-  
+  const screenW = rect.width, screenH = rect.height;
+  const screenRatio = screenW / screenH;
   let drawW, drawH, offsetX, offsetY;
   if (screenRatio > ratio) {
-    drawH = vh; drawW = vh * ratio;
-    offsetX = (vw - drawW) / 2; offsetY = 0;
+    drawH = screenH; drawW = screenH * ratio;
+    offsetX = (screenW - drawW) / 2; offsetY = 0;
   } else {
-    drawW = vw; drawH = vw / ratio;
-    offsetX = 0; offsetY = (vh - drawH) / 2;
+    drawW = screenW; drawH = screenW / ratio;
+    offsetX = 0; offsetY = (screenH - drawH) / 2;
   }
   const point = e.touches ? e.touches[0] : e;
   const cx = point.clientX, cy = point.clientY;
-  const localX = cx - offsetX;
-  const localY = cy - offsetY;
+  const localX = cx - rect.left - offsetX;
+  const localY = cy - rect.top  - offsetY;
   if (localX < 0 || localY < 0 || localX > drawW || localY > drawH) return;
   const pctX = (localX / drawW) * 100;
   const pctY = (localY / drawH) * 100;
