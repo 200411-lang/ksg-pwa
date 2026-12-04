@@ -14,9 +14,9 @@
 <title>快手</title>
 <style>
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; height:100vh; height:100dvh; background:#000; overflow:hidden; overscroll-behavior:none; }
-  .page { position:fixed; top:0; left:0; right:0; bottom:0; width:100vw; height:100vh; }
-  .page img { width:100%; height:calc(100% + env(safe-area-inset-bottom)); object-fit:cover; object-position:center center bottom; display:block; }
+  html,body { width:100%; height:100%; height:100vh; height:100dvh; background:#000; overflow:hidden; }
+  .page { position:fixed; top:0; left:0; right:0; bottom:0; }
+  .page img { width:100%; height:100%; object-fit:cover; object-position:center top; display:block; }
   .page.hidden { display:none; }
 </style>
 </head>
@@ -29,15 +29,10 @@
 <script>
 const PAGE_STACK = ['page-main'];
 
-/* 热区（图片内部百分比坐标 0-100）*/
 const HOTSPOTS = [
-  // 主页：点粉丝团图标 → 粉丝团列表
   { page:'page-main',  x1:52, y1:37, x2:76, y2:47, target:'page-fans' },
-  // 粉丝团列表：左上角返回 → 主页（状态栏被抹掉区域）
   { page:'page-fans',  x1:2,  y1:1,  x2:14, y2:8,  target:'page-main' },
-  // 粉丝团列表：KSG流浪行 → KSG详情
   { page:'page-fans',  x1:2,  y1:47, x2:98, y2:55, target:'page-ksg'  },
-  // KSG详情：左上角返回 → 粉丝团列表
   { page:'page-ksg',   x1:2,  y1:1,  x2:14, y2:8,  target:'page-fans' },
 ];
 
@@ -46,37 +41,29 @@ function getCurrent() {
   for (const id of pages) if (!document.getElementById(id).classList.contains('hidden')) return id;
   return 'page-main';
 }
-
 function show(id) {
   ['page-main','page-fans','page-ksg'].forEach(x => document.getElementById(x).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
 }
-
 function handleTap(e) {
   const current = getCurrent();
   const key = current.replace('page-','');
   const img = document.getElementById('img-' + key);
   if (!img) return;
-
   const rect = img.getBoundingClientRect();
   const natW = img.naturalWidth, natH = img.naturalHeight;
   if (!natW || !natH) return;
   const ratio = natW / natH;
   const screenW = rect.width, screenH = rect.height;
   const screenRatio = screenW / screenH;
-
   let drawW, drawH, offsetX, offsetY;
-  // cover 模式：图片铺满，短边对齐，长边居中裁剪
   if (screenRatio > ratio) {
-    // 屏幕更宽 → 高度撑满，宽度超出裁剪
     drawH = screenH; drawW = screenH * ratio;
     offsetX = (screenW - drawW) / 2; offsetY = 0;
   } else {
-    // 屏幕更高 → 宽度撑满，高度超出裁剪
     drawW = screenW; drawH = screenW / ratio;
     offsetX = 0; offsetY = (screenH - drawH) / 2;
   }
-
   const point = e.touches ? e.touches[0] : e;
   const cx = point.clientX, cy = point.clientY;
   const localX = cx - rect.left - offsetX;
@@ -84,42 +71,6 @@ function handleTap(e) {
   if (localX < 0 || localY < 0 || localX > drawW || localY > drawH) return;
   const pctX = (localX / drawW) * 100;
   const pctY = (localY / drawH) * 100;
-
   for (const h of HOTSPOTS) {
     if (h.page !== current) continue;
-    if (pctX >= h.x1 && pctX <= h.x2 && pctY >= h.y1 && pctY <= h.y2) {
-      PAGE_STACK.push(h.target);
-      show(h.target);
-      return;
-    }
-  }
-}
-
-/* 系统返回键 / iOS 手势 */
-window.addEventListener('popstate', () => {
-  if (PAGE_STACK.length > 1) {
-    PAGE_STACK.pop();
-    show(PAGE_STACK[PAGE_STACK.length - 1]);
-  }
-});
-
-document.addEventListener('touchstart', handleTap, { passive:true });
-document.addEventListener('click', handleTap);
-
-/* 注册 Service Worker */
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
-  });
-}
-
-/* iOS 上禁用双击缩放 */
-let lastTouch = 0;
-document.addEventListener('touchend', e => {
-  const now = Date.now();
-  if (now - lastTouch < 300) e.preventDefault();
-  lastTouch = now;
-}, { passive:false });
-</script>
-</body>
-</html>
+    if (pctX >= h.x1 && pctX <= h.x2
