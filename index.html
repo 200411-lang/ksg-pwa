@@ -33,12 +33,12 @@ const PAGE_STACK = ['page-main'];
 const HOTSPOTS = [
   // 主页：点粉丝团图标 → 粉丝团列表
   { page:'page-main',  x1:52, y1:37, x2:76, y2:47, target:'page-fans' },
-  // 粉丝团列表：左上角返回 → 主页（状态栏被抹掉区域）
-  { page:'page-fans',  x1:2,  y1:1,  x2:14, y2:8,  target:'page-main' },
+  // 粉丝团列表：左上角返回 → 主页（放大热区，好点）
+  { page:'page-fans',  x1:0,  y1:0,  x2:30, y2:18, target:'page-main' },
   // 粉丝团列表：KSG流浪行 → KSG详情
   { page:'page-fans',  x1:2,  y1:47, x2:98, y2:55, target:'page-ksg'  },
-  // KSG详情：左上角返回 → 粉丝团列表
-  { page:'page-ksg',   x1:2,  y1:1,  x2:14, y2:8,  target:'page-fans' },
+  // KSG详情：左上角返回 → 粉丝团列表（放大热区，好点）
+  { page:'page-ksg',   x1:0,  y1:0,  x2:30, y2:18, target:'page-fans' },
 ];
 
 function getCurrent() {
@@ -52,7 +52,7 @@ function show(id) {
   document.getElementById(id).classList.remove('hidden');
 }
 
-function handleTap(e) {
+function handleTapAt(cx, cy) {
   const current = getCurrent();
   const key = current.replace('page-','');
   const img = document.getElementById('img-' + key);
@@ -78,8 +78,6 @@ function handleTap(e) {
     offsetX = 0; offsetY = 0;
   }
 
-  const point = e.touches ? e.touches[0] : e;
-  const cx = point.clientX, cy = point.clientY;
   const localX = cx - rect.left - offsetX;
   const localY = cy - rect.top  - offsetY;
   if (localX < 0 || localY < 0 || localX > drawW || localY > drawH) return;
@@ -96,16 +94,55 @@ function handleTap(e) {
   }
 }
 
-/* 系统返回键 / iOS 手势 */
-window.addEventListener('popstate', () => {
-  if (PAGE_STACK.length > 1) {
-    PAGE_STACK.pop();
-    show(PAGE_STACK[PAGE_STACK.length - 1]);
-  }
-});
+/* 返回上一页 */
+function goBack() {
+  if (PAGE_STACK.length <= 1) return false;
+  PAGE_STACK.pop();
+  show(PAGE_STACK[PAGE_STACK.length - 1]);
+  return true;
+}
+window.addEventListener('popstate', goBack);
 
-document.addEventListener('touchstart', handleTap, { passive:true });
-document.addEventListener('click', handleTap);
+/* 触摸：右滑返回 + 单击热区 */
+let touchStartX = 0, touchStartY = 0, touchMoved = false, lastTouchTime = 0;
+
+document.addEventListener('touchstart', e => {
+  const p = e.touches[0];
+  touchStartX = p.clientX;
+  touchStartY = p.clientY;
+  touchMoved = false;
+}, { passive:true });
+
+document.addEventListener('touchmove', e => {
+  const p = e.touches[0];
+  if (Math.abs(p.clientX - touchStartX) > 12 || Math.abs(p.clientY - touchStartY) > 12) touchMoved = true;
+}, { passive:true });
+
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  const p = e.changedTouches[0];
+  const dx = p.clientX - touchStartX;
+  const dy = p.clientY - touchStartY;
+
+  // 右滑超过 60px 且基本水平 → 返回上一页
+  if (dx > 60 && Math.abs(dy) < 90) {
+    goBack();
+    lastTouchTime = now;
+    if (e.cancelable) e.preventDefault();
+    return;
+  }
+  // 没有明显移动才当作点击，避免滑动时误触热区
+  if (!touchMoved) handleTapAt(p.clientX, p.clientY);
+  // iOS 上禁用双击缩放
+  if (now - lastTouchTime < 300 && e.cancelable) e.preventDefault();
+  lastTouchTime = now;
+}, { passive:false });
+
+/* 桌面端点击兼容；触摸后短时间内忽略 click，避免重复触发 */
+document.addEventListener('click', e => {
+  if (Date.now() - lastTouchTime < 500) return;
+  handleTapAt(e.clientX, e.clientY);
+});
 
 /* 注册 Service Worker */
 if ('serviceWorker' in navigator) {
@@ -113,14 +150,6 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js').catch(()=>{});
   });
 }
-
-/* iOS 上禁用双击缩放 */
-let lastTouch = 0;
-document.addEventListener('touchend', e => {
-  const now = Date.now();
-  if (now - lastTouch < 300) e.preventDefault();
-  lastTouch = now;
-}, { passive:false });
 </script>
 </body>
 </html>
