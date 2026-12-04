@@ -3,9 +3,10 @@
   "short_name": "快手",
   "description": "快手极速版",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
+  "background_color": "#19181e",
   "theme_color": "#FF6B00",
   "icons": [
     { "src": "icons/icon-72.png",   "sizes": "72x72",   "type": "image/png" },
