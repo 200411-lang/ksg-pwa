@@ -1,4 +1,4 @@
-const CACHE = 'ksg-pwa-v3';
+const CACHE = 'ksg-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -27,10 +27,10 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  // 页面导航：网络优先，避免缓存里的旧页/空白页把启动页锁死
+  // 页面导航：强制绕过 HTTP 缓存，确保每次启动都拿到最新 HTML
   if (e.request.mode === 'navigate') {
     e.respondWith(
-      fetch(e.request).then(res => {
+      fetch(e.request, { cache: 'reload' }).then(res => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
