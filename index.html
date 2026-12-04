@@ -15,39 +15,36 @@
 <style>
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; background:#000; overflow:hidden; overscroll-behavior:none; }
-  .page { position:fixed; top:0; left:0; right:0; height:100vh; bottom:-40px; overflow:hidden; }
-  .page img { width:100%; height:calc(100% + 40px); object-fit:cover; object-position:center center; display:block; }
+  .page { position:fixed; top:0; left:0; width:100vw; height:100vh; height:-webkit-fill-available; }
+  .page img { position:fixed; top:0; left:0; width:100vw; height:100vh; height:-webkit-fill-available; object-fit:cover; object-position:center center; z-index:1; }
   .page.hidden { display:none; }
 </style>
 </head>
 <body>
 
-<div id="page-main" class="page"><img id="img-main" src="main.jpg" draggable="false" alt=""></div>
-<div id="page-fans" class="page hidden"><img id="img-fans" src="fans.jpg" draggable="false" alt=""></div>
-<div id="page-ksg"  class="page hidden"><img id="img-ksg"  src="ksg.jpg"  draggable="false" alt=""></div>
+<img id="img-main" src="main.jpg" draggable="false" alt="">
+<img id="img-fans" src="fans.jpg" draggable="false" alt="" style="display:none">
+<img id="img-ksg"  src="ksg.jpg"  draggable="false" alt="" style="display:none">
 
 <script>
-const PAGE_STACK = ['page-main'];
+const PAGE_STACK = ['img-main'];
 const HOTSPOTS = [
-  { page:'page-main',  x1:52, y1:37, x2:76, y2:47, target:'page-fans' },
-  { page:'page-fans',  x1:2,  y1:1,  x2:14, y2:8,  target:'page-main' },
-  { page:'page-fans',  x1:2,  y1:47, x2:98, y2:55, target:'page-ksg'  },
-  { page:'page-ksg',   x1:2,  y1:1,  x2:14, y2:8,  target:'page-fans' },
+  { page:'img-main', x1:52, y1:37, x2:76, y2:47, target:'img-fans' },
+  { page:'img-fans', x1:2,  y1:1,  x2:14, y2:8,  target:'img-main' },
+  { page:'img-fans', x1:2,  y1:47, x2:98, y2:55, target:'img-ksg'  },
+  { page:'img-ksg',  x1:2,  y1:1,  x2:14, y2:8,  target:'img-fans' },
 ];
-function getCurrent() {
-  const pages = ['page-main','page-fans','page-ksg'];
-  for (const id of pages) if (!document.getElementById(id).classList.contains('hidden')) return id;
-  return 'page-main';
-}
+const ALL = ['img-main','img-fans','img-ksg'];
 function show(id) {
-  ['page-main','page-fans','page-ksg'].forEach(x => document.getElementById(x).classList.add('hidden'));
-  document.getElementById(id).classList.remove('hidden');
+  ALL.forEach(x => {
+    const el = document.getElementById(x);
+    el.style.display = (x === id) ? '' : 'none';
+  });
 }
 function handleTap(e) {
-  const current = getCurrent();
-  const key = current.replace('page-','');
-  const img = document.getElementById('img-' + key);
-  if (!img) return;
+  const current = PAGE_STACK[PAGE_STACK.length - 1];
+  const img = document.getElementById(current);
+  if (!img || img.style.display === 'none') return;
   const rect = img.getBoundingClientRect();
   const natW = img.naturalWidth, natH = img.naturalHeight;
   if (!natW || !natH) return;
