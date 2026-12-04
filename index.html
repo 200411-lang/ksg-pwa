@@ -16,7 +16,7 @@
   * { margin:0; padding:0; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; background:#000; overflow:hidden; overscroll-behavior:none; }
   .page { position:fixed; inset:0; }
-  .page img { width:100%; height:100%; object-fit:contain; display:block; }
+  .page img { width:100%; height:100%; object-fit:cover; display:block; }
   .page.hidden { display:none; }
 </style>
 </head>
@@ -66,10 +66,13 @@ function handleTap(e) {
   const screenRatio = screenW / screenH;
 
   let drawW, drawH, offsetX, offsetY;
+  // cover 模式：图片铺满，短边对齐，长边居中裁剪
   if (screenRatio > ratio) {
+    // 屏幕更宽 → 高度撑满，宽度超出裁剪
     drawH = screenH; drawW = screenH * ratio;
     offsetX = (screenW - drawW) / 2; offsetY = 0;
   } else {
+    // 屏幕更高 → 宽度撑满，高度超出裁剪
     drawW = screenW; drawH = screenW / ratio;
     offsetX = 0; offsetY = (screenH - drawH) / 2;
   }
