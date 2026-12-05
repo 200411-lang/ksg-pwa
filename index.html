@@ -34,24 +34,27 @@
 <div id="page-main"   class="page"><img id="img-main"   src="main.jpg"   draggable="false" alt=""></div>
 <div id="page-fans"   class="page hidden"><img id="img-fans"   src="fans.jpg"   draggable="false" alt=""></div>
 <div id="page-ksg"    class="page hidden"><img id="img-ksg"    src="ksg.jpg"    draggable="false" alt=""></div>
-<div id="page-qrcode" class="page hidden"><img id="img-qrcode" src="qrcode.jpg" draggable="false" alt=""></div>
+<div id="page-qrcode"  class="page hidden"><img id="img-qrcode"  src="qrcode.jpg"  draggable="false" alt=""></div>
+<div id="page-nickname" class="page hidden"><img id="img-nickname" src="nickname.jpg" draggable="false" alt=""></div>
 <div id="toast">快手号已复制</div>
-<div id="ver">v9</div>
+<div id="ver">v10</div>
 <style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
 const PAGE_STACK = ['page-main'];
 
 /* 热区（图片内部百分比坐标 0-100，图片已裁到 1320x2752）*/
-const PAGES = ['page-main','page-fans','page-ksg','page-qrcode'];
+const PAGES = ['page-main','page-fans','page-ksg','page-qrcode','page-nickname'];
 
 const HOTSPOTS = [
   // 主页：点粉丝团图标 → 粉丝团列表
   { page:'page-main',  x1:52, y1:38,   x2:76, y2:49.5, target:'page-fans' },
+  // 主页：点大名字「拔白菜拔白菜拔出一颗大白菜」→ 设置昵称页
+  { page:'page-main',  x1:4,   y1:24.3, x2:77,  y2:26.9, target:'page-nickname' },
   // 主页：点快手号数字 2054033831 → 复制并显示「快手号已复制」
-  { page:'page-main',  x1:13.5, y1:25.5, x2:30.5, y2:29.5, action:'copy' },
+  { page:'page-main',  x1:13.5, y1:27.1, x2:30.5, y2:29.5, action:'copy' },
   // 主页：点快手号数字右边的二维码小图标 → 我的二维码
-  { page:'page-main',  x1:31.5, y1:26,   x2:37, y2:30.5, target:'page-qrcode' },
+  { page:'page-main',  x1:31.5, y1:27.2, x2:37, y2:30.5, target:'page-qrcode' },
   // 粉丝团列表：左上角返回 → 主页（放大热区，好点）
   { page:'page-fans',  x1:0,  y1:0,    x2:30, y2:18,   target:'page-main' },
   // 粉丝团列表：KSG流浪行 → KSG详情
@@ -60,6 +63,8 @@ const HOTSPOTS = [
   { page:'page-ksg',   x1:0,  y1:0,    x2:30, y2:18,   target:'page-fans' },
   // 我的二维码：左上角返回 → 主页
   { page:'page-qrcode',x1:0,  y1:0,    x2:30, y2:18,   target:'page-main' },
+  // 设置昵称页：左上角「取消」返回 → 主页
+  { page:'page-nickname',x1:0, y1:0,   x2:20, y2:14,   target:'page-main' },
 ];
 
 function getCurrent() {
