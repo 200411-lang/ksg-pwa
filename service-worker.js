@@ -1,4 +1,4 @@
-const CACHE = 'ksg-pwa-v9';
+const CACHE = 'ksg-pwa-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './fans.jpg',
   './ksg.jpg',
   './qrcode.jpg',
+  './nickname.jpg',
   './icons/icon-72.png',
   './icons/icon-96.png',
   './icons/icon-128.png',
