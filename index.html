@@ -37,8 +37,6 @@
 <div id="page-qrcode"  class="page hidden"><img id="img-qrcode"  src="qrcode.jpg"  draggable="false" alt=""></div>
 <div id="page-nickname" class="page hidden"><img id="img-nickname" src="nickname.jpg" draggable="false" alt=""></div>
 <div id="toast">快手号已复制</div>
-<div id="ver">v10</div>
-<style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
 const PAGE_STACK = ['page-main'];
@@ -215,8 +213,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* 版本角标 3 秒后淡出，用于确认当前跑的是哪一版 */
-setTimeout(() => { const v = document.getElementById('ver'); if (v) v.classList.add('off'); }, 3000);
 </script>
 </body>
 </html>
