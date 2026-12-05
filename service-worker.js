@@ -1,4 +1,4 @@
-const CACHE = 'ksg-pwa-v10';
+const CACHE = 'ksg-pwa-v11';
 const ASSETS = [
   './',
   './index.html',
