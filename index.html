@@ -24,6 +24,9 @@
   /* 图片已裁掉底部空白带，比例 1320:2752，fill 拉伸误差 <3%，可忽略 */
   .page img { width:100%; height:100%; object-fit:fill; display:block; }
   .page.hidden { display:none; }
+  /* 居中提示（如「快手号已复制」） */
+  #toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10000;background:rgba(0,0,0,.82);color:#fff;padding:12px 22px;border-radius:6px;font:16px/1.2 -apple-system,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .22s}
+  #toast.show{opacity:1}
 </style>
 </head>
 <body>
@@ -32,7 +35,8 @@
 <div id="page-fans"   class="page hidden"><img id="img-fans"   src="fans.jpg"   draggable="false" alt=""></div>
 <div id="page-ksg"    class="page hidden"><img id="img-ksg"    src="ksg.jpg"    draggable="false" alt=""></div>
 <div id="page-qrcode" class="page hidden"><img id="img-qrcode" src="qrcode.jpg" draggable="false" alt=""></div>
-<div id="ver">v8</div>
+<div id="toast">快手号已复制</div>
+<div id="ver">v9</div>
 <style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
@@ -44,8 +48,10 @@ const PAGES = ['page-main','page-fans','page-ksg','page-qrcode'];
 const HOTSPOTS = [
   // 主页：点粉丝团图标 → 粉丝团列表
   { page:'page-main',  x1:52, y1:38,   x2:76, y2:49.5, target:'page-fans' },
-  // 主页：点快手号 2054033831 右边的二维码小图标 → 我的二维码
-  { page:'page-main',  x1:30, y1:26,   x2:37, y2:30.5, target:'page-qrcode' },
+  // 主页：点快手号数字 2054033831 → 复制并显示「快手号已复制」
+  { page:'page-main',  x1:13.5, y1:25.5, x2:30.5, y2:29.5, action:'copy' },
+  // 主页：点快手号数字右边的二维码小图标 → 我的二维码
+  { page:'page-main',  x1:31.5, y1:26,   x2:37, y2:30.5, target:'page-qrcode' },
   // 粉丝团列表：左上角返回 → 主页（放大热区，好点）
   { page:'page-fans',  x1:0,  y1:0,    x2:30, y2:18,   target:'page-main' },
   // 粉丝团列表：KSG流浪行 → KSG详情
@@ -64,6 +70,32 @@ function getCurrent() {
 function show(id) {
   PAGES.forEach(x => document.getElementById(x).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
+}
+
+/* 复制快手号并弹出居中提示（仿快手原生样式） */
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+function copyKuaiId() {
+  const id = '2054033831';
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(id).catch(()=>{});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = id; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+  } catch (e) {}
+  showToast('快手号已复制');
 }
 
 function handleTapAt(cx, cy) {
@@ -101,8 +133,12 @@ function handleTapAt(cx, cy) {
   for (const h of HOTSPOTS) {
     if (h.page !== current) continue;
     if (pctX >= h.x1 && pctX <= h.x2 && pctY >= h.y1 && pctY <= h.y2) {
-      PAGE_STACK.push(h.target);
-      show(h.target);
+      if (h.action === 'copy') {
+        copyKuaiId();
+      } else {
+        PAGE_STACK.push(h.target);
+        show(h.target);
+      }
       return;
     }
   }
