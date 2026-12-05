@@ -28,35 +28,41 @@
 </head>
 <body>
 
-<div id="page-main" class="page"><img id="img-main" src="main.jpg" draggable="false" alt=""></div>
-<div id="page-fans" class="page hidden"><img id="img-fans" src="fans.jpg" draggable="false" alt=""></div>
-<div id="page-ksg"  class="page hidden"><img id="img-ksg"  src="ksg.jpg"  draggable="false" alt=""></div>
-<div id="ver">v6</div>
+<div id="page-main"   class="page"><img id="img-main"   src="main.jpg"   draggable="false" alt=""></div>
+<div id="page-fans"   class="page hidden"><img id="img-fans"   src="fans.jpg"   draggable="false" alt=""></div>
+<div id="page-ksg"    class="page hidden"><img id="img-ksg"    src="ksg.jpg"    draggable="false" alt=""></div>
+<div id="page-qrcode" class="page hidden"><img id="img-qrcode" src="qrcode.jpg" draggable="false" alt=""></div>
+<div id="ver">v8</div>
 <style>#ver{position:fixed;left:8px;bottom:8px;z-index:9999;font:11px/1 -apple-system,sans-serif;color:#fff;opacity:.45;pointer-events:none;transition:opacity .6s} #ver.off{opacity:0}</style>
 
 <script>
 const PAGE_STACK = ['page-main'];
 
 /* 热区（图片内部百分比坐标 0-100，图片已裁到 1320x2752）*/
+const PAGES = ['page-main','page-fans','page-ksg','page-qrcode'];
+
 const HOTSPOTS = [
   // 主页：点粉丝团图标 → 粉丝团列表
   { page:'page-main',  x1:52, y1:38,   x2:76, y2:49.5, target:'page-fans' },
+  // 主页：点快手号 2054033831 右边的二维码小图标 → 我的二维码
+  { page:'page-main',  x1:30, y1:26,   x2:37, y2:30.5, target:'page-qrcode' },
   // 粉丝团列表：左上角返回 → 主页（放大热区，好点）
   { page:'page-fans',  x1:0,  y1:0,    x2:30, y2:18,   target:'page-main' },
   // 粉丝团列表：KSG流浪行 → KSG详情
   { page:'page-fans',  x1:2,  y1:49.0, x2:98, y2:57.5, target:'page-ksg'  },
   // KSG详情：左上角返回 → 粉丝团列表（放大热区，好点）
   { page:'page-ksg',   x1:0,  y1:0,    x2:30, y2:18,   target:'page-fans' },
+  // 我的二维码：左上角返回 → 主页
+  { page:'page-qrcode',x1:0,  y1:0,    x2:30, y2:18,   target:'page-main' },
 ];
 
 function getCurrent() {
-  const pages = ['page-main','page-fans','page-ksg'];
-  for (const id of pages) if (!document.getElementById(id).classList.contains('hidden')) return id;
+  for (const id of PAGES) if (!document.getElementById(id).classList.contains('hidden')) return id;
   return 'page-main';
 }
 
 function show(id) {
-  ['page-main','page-fans','page-ksg'].forEach(x => document.getElementById(x).classList.add('hidden'));
+  PAGES.forEach(x => document.getElementById(x).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
 }
 
